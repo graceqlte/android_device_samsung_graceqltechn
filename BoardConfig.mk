@@ -68,10 +68,12 @@ TW_NO_REBOOT_BOOTLOADER := true
 TW_HAS_DOWNLOAD_MODE    := true
 
 # TWRP: storage
-#   TW_NO_EXFAT_FUSE - The kernel has its own exFAT driver
-RECOVERY_SDCARD_ON_DATA := true
-TW_INCLUDE_NTFS_3G      := true
-TW_NO_EXFAT_FUSE        := true
+#   TW_NO_EXFAT_FUSE                - The kernel has its own exFAT driver
+#   TARGET_USE_CUSTOM_LUN_FILE_PATH - The kernel calls the folder lun, TWRP would look for lun0 and hide the USB storage button
+RECOVERY_SDCARD_ON_DATA         := true
+TW_INCLUDE_NTFS_3G              := true
+TW_NO_EXFAT_FUSE                := true
+TARGET_USE_CUSTOM_LUN_FILE_PATH := "/sys/class/android_usb/android%d/f_mass_storage/lun/file"
 
 # TWRP: encryption
 #   TW_CRYPTO_USE_SYSTEM_VOLD   - The key comes from TrustZone, so the vold of the installed system opens /data
