@@ -54,10 +54,12 @@ BOARD_RECOVERYIMAGE_PARTITION_SIZE := 0x04C00000
 TARGET_USERIMAGES_USE_EXT4 := true
 
 # TWRP: user interface
+#   TW_DEVICE_VERSION       - Goes up by one with every release
 #   TW_BRIGHTNESS_PATH      - TWRP would find /sys/class/backlight/panel, which does not accept values
 #   TW_MAX_BRIGHTNESS       - The panel accepts up to 365, but the top values are the high brightness mode for sunlight
 #   TW_CUSTOM_CPU_TEMP_PATH - Zone 0 is not a CPU sensor, the kernel throttles the CPU by sensor 11
 #   TW_NO_REBOOT_BOOTLOADER - Samsung has Download mode instead of fastboot
+TW_DEVICE_VERSION       := 1
 TW_THEME                := portrait_hdpi
 TW_EXTRA_LANGUAGES      := true
 TW_BRIGHTNESS_PATH      := "/sys/class/leds/lcd-backlight/brightness"
