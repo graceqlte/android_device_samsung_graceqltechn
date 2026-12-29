@@ -72,3 +72,11 @@ TW_HAS_DOWNLOAD_MODE    := true
 RECOVERY_SDCARD_ON_DATA := true
 TW_INCLUDE_NTFS_3G      := true
 TW_NO_EXFAT_FUSE        := true
+
+# TWRP: encryption
+#   TW_CRYPTO_USE_SYSTEM_VOLD   - The key comes from TrustZone, so the vold of the installed system opens /data
+#   TW_CRYPTO_SYSTEM_VOLD_MOUNT - Without /firmware vold marks the footer as tampered, and Android then refuses to start.
+#                                 With this TWRP does not start vold if the mount fails. It needs the /firmware line in recovery.fstab.
+TW_INCLUDE_CRYPTO           := true
+TW_CRYPTO_USE_SYSTEM_VOLD   := qseecomd
+TW_CRYPTO_SYSTEM_VOLD_MOUNT := firmware

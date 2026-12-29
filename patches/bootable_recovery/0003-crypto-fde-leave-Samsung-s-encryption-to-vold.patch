@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PlayDay <18056374+playday3008@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 13:16:53 +0100
+Subject: [PATCH] crypto/fde: leave Samsung's encryption to vold
+
+Samsung's vold writes 0xD0B5B1C5 at the start of the footer, the rest has the usual layout. TWRP did not know that mark and took /data for unencrypted. Trying the password with dm-crypt first cannot work there, it only took about 6 seconds.
+---
+ crypto/fde/cryptfs.cpp | 6 +++++-
+ crypto/fde/cryptfs.h   | 2 ++
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/crypto/fde/cryptfs.cpp b/crypto/fde/cryptfs.cpp
+index 9750b25..39fc809 100644
+--- a/crypto/fde/cryptfs.cpp
++++ b/crypto/fde/cryptfs.cpp
+@@ -966,7 +966,7 @@ static int get_crypt_ftr_and_key(struct crypt_mnt_ftr *crypt_ftr)
+     goto errout;
+   }
+ 
+-  if (crypt_ftr->magic != CRYPT_MNT_MAGIC) {
++  if (crypt_ftr->magic != CRYPT_MNT_MAGIC && crypt_ftr->magic != CRYPT_MNT_MAGIC_SAMSUNG) {
+     SLOGE("Bad magic for real block device %s\n", fname);
+     goto errout;
+   }
+@@ -1769,6 +1769,10 @@ int cryptfs_check_passwd(const char *passwd)
+         return cryptfs_check_passwd_hw(passwd);
+ #endif
+ 
++    /* Only Samsung's vold can open it, the key comes from TrustZone */
++    if (crypt_ftr.magic == CRYPT_MNT_MAGIC_SAMSUNG)
++        return -1;
++
+     rc = test_mount_encrypted_fs(&crypt_ftr, passwd,
+                                  DATA_MNT_POINT, CRYPTO_BLOCK_DEVICE);
+ 
+diff --git a/crypto/fde/cryptfs.h b/crypto/fde/cryptfs.h
+index c67113a..cb01a05 100644
+--- a/crypto/fde/cryptfs.h
++++ b/crypto/fde/cryptfs.h
+@@ -86,6 +86,8 @@
+ #define CRYPT_TYPE_MAX_TYPE 3 /* type cannot be larger than this value */
+ 
+ #define CRYPT_MNT_MAGIC 0xD0B5B1C4
++/* Samsung's vold writes this one */
++#define CRYPT_MNT_MAGIC_SAMSUNG 0xD0B5B1C5
+ #define PERSIST_DATA_MAGIC 0xE950CD44
+ 
+ /* Key Derivation Function algorithms */
