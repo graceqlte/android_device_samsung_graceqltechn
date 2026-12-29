@@ -6,3 +6,7 @@ on fs
 on boot
     # The kernel never sets this and it can start as 1, which ignores the computer's requests to write to the card at once
     write /sys/class/android_usb/android0/f_mass_storage/lun/nofua 0
+
+    # Ignore touches near the curved edges. The values are the zone's width, the dead zones at the top and bottom, and where
+    # the bottom one starts. Android sends 60,10,32,768, but that reaches into TWRP's scroll bar.
+    write /sys/class/sec/tsp/cmd "set_grip_data,1,40,10,16,768"

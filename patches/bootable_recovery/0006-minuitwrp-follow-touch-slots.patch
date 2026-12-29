@@ -1,0 +1,131 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PlayDay <18056374+playday3008@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 17:22:46 +0100
+Subject: [PATCH] minuitwrp: follow touch slots
+
+The kernel leaves out a coordinate that did not change since the last touch of the same slot. TWRP ignored the slots and set both coordinates to 0 on release, so a tap could land at the edge of the screen, get the position of another finger, or be lost.
+Each slot now keeps its coordinates, and TWRP follows one finger until it goes up.
+---
+ minuitwrp/events.cpp | 82 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 82 insertions(+)
+
+diff --git a/minuitwrp/events.cpp b/minuitwrp/events.cpp
+--- a/minuitwrp/events.cpp
++++ b/minuitwrp/events.cpp
+@@ -72,6 +72,9 @@
+ #define ABS_MT_PRESSURE     0x3a
+ #define ABS_MT_DISTANCE     0x3b
+ 
++/* Fingers that the kernel can report at once, further ones are left out. */
++#define TOUCH_SLOTS         16
++
+ enum {
+     DOWN_NOT,
+     DOWN_SENT,
+@@ -102,6 +105,12 @@ struct ev {
+ 
+     struct position p, mt_p;
+     int down;
++
++    /* For touchscreens that use ABS_MT_SLOT. The kernel leaves out a coordinate that is
++     * the same as in the last touch of that slot, so each slot has to remember its own.
++     * TWRP follows one finger, tracked_slot, until it goes up, or -1. */
++    int slot_count, slot, tracked_slot;
++    struct { int x, y; } slots[TOUCH_SLOTS];
+ };
+ 
+ static struct pollfd ev_fds[MAX_DEVICES];
+@@ -170,6 +179,42 @@ static char *vk_strtok_r(char *str, const char *delim, char **save_str)
+     return str;
+ }
+ 
++static void slots_init(struct ev *e)
++{
++    struct input_absinfo info;
++    struct { __u32 code; __s32 values[TOUCH_SLOTS]; } request;
++    int i;
++
++    e->slot_count = 0;
++    e->tracked_slot = -1;
++    memset(e->slots, 0, sizeof(e->slots));
++    memset(&info, 0, sizeof(info));
++    if (ioctl(e->fd->fd, EVIOCGABS(ABS_MT_SLOT), &info) < 0 || info.maximum <= 0)
++        return;
++    e->slot_count = info.maximum < TOUCH_SLOTS ? info.maximum + 1 : TOUCH_SLOTS;
++    e->slot = info.value;
++
++#ifdef EVIOCGMTSLOTS
++    memset(&request, 0, sizeof(request));
++    request.code = ABS_MT_POSITION_X;
++    if (ioctl(e->fd->fd, EVIOCGMTSLOTS(sizeof(request)), &request) >= 0)
++        for (i = 0; i < e->slot_count; ++i)
++            e->slots[i].x = request.values[i];
++    memset(&request, 0, sizeof(request));
++    request.code = ABS_MT_POSITION_Y;
++    if (ioctl(e->fd->fd, EVIOCGMTSLOTS(sizeof(request)), &request) >= 0)
++        for (i = 0; i < e->slot_count; ++i)
++            e->slots[i].y = request.values[i];
++    /* TWRP opens the devices again when one is plugged in, even while a finger is down. */
++    memset(&request, 0, sizeof(request));
++    request.code = ABS_MT_TRACKING_ID;
++    if (ioctl(e->fd->fd, EVIOCGMTSLOTS(sizeof(request)), &request) >= 0)
++        for (i = 0; i < e->slot_count && e->tracked_slot < 0; ++i)
++            if (request.values[i] >= 0)
++                e->tracked_slot = i;
++#endif
++}
++
+ static int vk_init(struct ev *e)
+ {
+     char vk_path[PATH_MAX] = "/sys/board_properties/virtualkeys.";
+@@ -179,6 +224,7 @@ static int vk_init(struct ev *e)
+     int i;
+ 
+     e->vk_count = 0;
++    slots_init(e);
+ 
+     len = strlen(vk_path);
+     len = ioctl(e->fd->fd, EVIOCGNAME(sizeof(e->deviceName)), e->deviceName);
+@@ -463,6 +509,42 @@ static int vk_modify(struct ev *e, struct input_event *ev)
+ 		return 0;
+ 	}
+ 
++    if (ev->type == EV_ABS && e->slot_count && ev->code >= ABS_MT_SLOT && ev->code <= ABS_MT_DISTANCE) {
++        lastWasSynReport = 0;
++        if (ev->code == ABS_MT_SLOT) {
++            e->slot = ev->value;
++            return 1;
++        }
++        if (e->slot < 0 || e->slot >= e->slot_count)
++            return 1;
++
++        if (ev->code == ABS_MT_POSITION_X) {
++            e->slots[e->slot].x = ev->value;
++        } else if (ev->code == ABS_MT_POSITION_Y) {
++            e->slots[e->slot].y = ev->value;
++        } else if (ev->code == ABS_MT_TRACKING_ID) {
++            use_tracking_id_negative_as_touch_release = 1;
++            if (ev->value < 0 && e->slot == e->tracked_slot) {
++                e->tracked_slot = -1;
++                e->mt_p.synced = 0;
++                touchReleaseOnNextSynReport = 2;
++            } else if (ev->value >= 0 && e->tracked_slot < 0) {
++                e->tracked_slot = e->slot;
++            } else {
++                return 1;
++            }
++        } else {
++            return 1;
++        }
++
++        if (e->slot == e->tracked_slot) {
++            e->mt_p.x = e->slots[e->slot].x;
++            e->mt_p.y = e->slots[e->slot].y;
++            e->mt_p.synced = 0x03;
++        }
++        return 1;
++    }
++
+     if (ev->type == EV_ABS) {
+         switch (ev->code) {
+ 
