@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PlayDay <18056374+playday3008@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 15:56:49 +0100
+Subject: [PATCH] minuitwrp: ignore a pen while it hovers
+
+A pen sends its position before it touches the screen, and TWRP took that as a touch. Buttons were pressed while the pen was still in the air.
+---
+--- a/minuitwrp/events.cpp
++++ b/minuitwrp/events.cpp
+@@ -98,6 +98,9 @@
+ 
+     char deviceName[64];
+ 
++    /* A pen sends its position while it hovers too, only BTN_TOUCH tells that it touches the screen. */
++    int is_pen, pen_down;
++
+     int ignored;
+ 
+     struct position p, mt_p;
+@@ -251,6 +254,11 @@
+         e->down = DOWN_NOT;
+     }
+ 
++    unsigned char keys[KEY_MAX / 8 + 1] = {0};
++    ioctl(e->fd->fd, EVIOCGBIT(EV_KEY, sizeof(keys)), keys);
++    e->is_pen = keys[BTN_TOOL_PEN / 8] >> (BTN_TOOL_PEN % 8) & 1;
++    e->pen_down = 0;
++
+     ioctl(e->fd->fd, EVIOCGABS(ABS_X), &e->p.xi);
+     ioctl(e->fd->fd, EVIOCGABS(ABS_Y), &e->p.yi);
+     e->p.synced = 0;
+@@ -458,6 +466,20 @@
+     printf("EV: %s => type: %x  code: %x  value: %d\n", e->deviceName, ev->type, ev->code, ev->value);
+ #endif
+ 
++    if (e->is_pen) {
++        use_tracking_id_negative_as_touch_release = 1;
++        if (ev->type == EV_KEY && ev->code >= BTN_DIGI && ev->code < BTN_WHEEL) {
++            if (ev->code == BTN_TOUCH) {
++                e->pen_down = ev->value;
++                if (!ev->value)
++                    touchReleaseOnNextSynReport = 2;
++            }
++            return 1;
++        }
++        if (ev->type == EV_SYN)
++            e->p.synced = e->pen_down ? 0x03 : 0;
++    }
++
+ 	// Handle keyboard events, value of 1 indicates key down, 0 indicates key up
+ 	if (ev->type == EV_KEY) {
+ 		return 0;
