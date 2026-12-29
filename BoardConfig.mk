@@ -64,7 +64,7 @@ TARGET_INCREASES_COLDBOOT_TIMEOUT := true
 #   TW_MAX_BRIGHTNESS       - The panel accepts up to 365, but the top values are the high brightness mode for sunlight
 #   TW_CUSTOM_CPU_TEMP_PATH - Zone 0 is not a CPU sensor, the kernel throttles the CPU by sensor 11
 #   TW_NO_REBOOT_BOOTLOADER - Samsung has Download mode instead of fastboot
-TW_DEVICE_VERSION       := 1
+TW_DEVICE_VERSION       := 2
 TW_THEME                := portrait_hdpi
 TW_EXTRA_LANGUAGES      := true
 TW_BRIGHTNESS_PATH      := "/sys/class/leds/lcd-backlight/brightness"
