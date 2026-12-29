@@ -45,6 +45,19 @@ TrustZone counts wrong passwords, and TWRP sends each one only once. After too m
 
 A backup of "System Image" is one file of more than 4 GB, which does not fit on a FAT32 card. Use exFAT or the internal storage, or back up "System" instead.
 
+## lk2nd
+
+[lk2nd](https://github.com/msm8916-mainline/lk2nd) takes the first 512 KiB of the boot partition. When it is installed, "Boot" is only the part after it, for images, backups and zips that look for the partition by name. A zip that writes to the block device itself still overwrites lk2nd.
+
+"Boot with lk2nd" is the whole partition, for updating lk2nd and for full backups. It is not listed without lk2nd. "Boot" is missing if lk2nd was built with another `LK2ND_PARTITION_SIZE` than 512 KiB and an image is stored behind it. After installing lk2nd for the first time, restart TWRP and then install the Android image again. TWRP looks for lk2nd only when it starts, so also restart it after removing lk2nd.
+
+Backups of "Boot" from a TWRP without lk2nd support, or from before lk2nd was installed, hold the whole partition and are too large for "Boot". TWRP then stops with an error and skips the partitions after it, so leave out "Boot" when restoring them:
+
+- If the backup contains lk2nd, rename its `boot.emmc.win*` files to `lk2nd.emmc.win*` and restore them as "Boot with lk2nd".
+- If it does not, install the Android image with "Install Image" instead. Restoring the backup as "Boot with lk2nd" would remove lk2nd.
+
+A backup of "Boot with lk2nd" also stops the restore on a phone without lk2nd. Leave it out there, or rename its files to `boot.emmc.win*`.
+
 ## Kernel
 
 `prebuilt/Image.gz` is built from the branch `twrp-6.0` of [android_kernel_samsung_graceqlte](https://github.com/graceqlte/android_kernel_samsung_graceqlte/tree/twrp-6.0) with `graceqlte_twrp_defconfig`. `prebuilt/dtb.img` holds the device trees of Samsung's boot image N9300ZHU3BQB1.

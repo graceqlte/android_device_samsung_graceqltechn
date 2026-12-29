@@ -53,6 +53,11 @@ BOARD_RECOVERYIMAGE_PARTITION_SIZE := 0x04C00000
 # File systems
 TARGET_USERIMAGES_USE_EXT4 := true
 
+# Init
+#   TARGET_INCREASES_COLDBOOT_TIMEOUT - Creating the device files takes a little over the 1 second that init waits for them, and
+#                                       lk2nd-boot.sh needs them. This makes it wait up to 5 seconds.
+TARGET_INCREASES_COLDBOOT_TIMEOUT := true
+
 # TWRP: user interface
 #   TW_DEVICE_VERSION       - Goes up by one with every release
 #   TW_BRIGHTNESS_PATH      - TWRP would find /sys/class/backlight/panel, which does not accept values

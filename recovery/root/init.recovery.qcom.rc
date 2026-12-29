@@ -1,4 +1,7 @@
 on fs
+    # Before TWRP reads recovery.fstab
+    exec u:r:recovery:s0 -- /sbin/lk2nd-boot.sh
+
     # TWRP's script sets Google's IDs, and they would stay until MTP starts
     write /sys/class/android_usb/android0/idVendor  ${usb.vendor}
     write /sys/class/android_usb/android0/idProduct ${usb.product.adb}
