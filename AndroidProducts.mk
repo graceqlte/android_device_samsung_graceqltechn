@@ -1,1 +1,2 @@
-PRODUCT_MAKEFILES := $(LOCAL_DIR)/omni_graceqltechn.mk
+PRODUCT_MAKEFILES := \
+	$(LOCAL_DIR)/omni_graceqltechn.mk
