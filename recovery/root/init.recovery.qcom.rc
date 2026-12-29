@@ -1,0 +1,4 @@
+on fs
+    # TWRP's script sets Google's IDs, and they would stay until MTP starts
+    write /sys/class/android_usb/android0/idVendor  ${usb.vendor}
+    write /sys/class/android_usb/android0/idProduct ${usb.product.adb}

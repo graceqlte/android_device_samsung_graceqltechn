@@ -1,5 +1,10 @@
 DEVICE_PATH := device/samsung/graceqltechn
 
+# Apply our patches to bootable/recovery, and do not build without them
+ifneq ($(shell sh $(DEVICE_PATH)/patches/apply.sh >/dev/null && echo ok),ok)
+$(error The patches do not fit bootable/recovery)
+endif
+
 # Architecture
 TARGET_ARCH         := arm64
 TARGET_ARCH_VARIANT := armv8-a

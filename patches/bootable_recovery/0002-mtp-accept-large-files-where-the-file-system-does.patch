@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PlayDay <18056374+playday3008@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 19:38:40 +0100
+Subject: [PATCH] mtp: accept large files where the file system does
+
+ext2 was missing from the list of file systems, so it got the 100 MB limit for unknown ones. Files of 4 GB and more were always refused, because MTP does not tell their exact size.
+---
+ mtp/legacy/MtpServer.cpp | 2 +-
+ partition.cpp            | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/mtp/legacy/MtpServer.cpp b/mtp/legacy/MtpServer.cpp
+index c4e1cd3..ee2800c 100644
+--- a/mtp/legacy/MtpServer.cpp
++++ b/mtp/legacy/MtpServer.cpp
+@@ -1011,7 +1011,7 @@ MtpResponseCode MtpServer::doSendObjectInfo() {
+ 	if (maxFileSize != 0) {
+ 		// if mSendObjectFileSize is 0xFFFFFFFF, then all we know is the file size
+ 		// is >= 0xFFFFFFFF
+-		if (mSendObjectFileSize > maxFileSize || mSendObjectFileSize == 0xFFFFFFFF)
++		if (mSendObjectFileSize > maxFileSize || (mSendObjectFileSize == 0xFFFFFFFF && maxFileSize <= 0xFFFFFFFF))
+ 			return MTP_RESPONSE_OBJECT_TOO_LARGE;
+ 	}
+ 
+diff --git a/partition.cpp b/partition.cpp
+index 3f25772..1471b6a 100755
+--- a/partition.cpp
++++ b/partition.cpp
+@@ -3207,7 +3207,7 @@ uint64_t TWPartition::Get_Max_FileSize() {
+ 		maxFileSize = 256 * constTB; //256 TB
+ 	else if (Current_File_System == "exfat")
+ 		maxFileSize = 16 * constPB; //16 PB
+-	else if (Current_File_System == "ext3")
++	else if (Current_File_System == "ext2" || Current_File_System == "ext3")
+ 		maxFileSize = 2 * constTB; //2 TB
+ 	else if (Current_File_System == "f2fs")
+ 		maxFileSize = 3.94 * constTB; //3.94 TB

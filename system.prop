@@ -1,0 +1,4 @@
+# Samsung's USB IDs, TWRP uses Google's otherwise
+usb.vendor=04E8
+usb.product.adb=685E
+usb.product.mtpadb=6860
